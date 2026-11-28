@@ -1,4 +1,87 @@
-# Revue du deck « L'écran change : mes step definitions cassent, pas l'agent »
+# Revue du deck « L'écran change : mes tests Cucumber cassent, un agent vérifie en attendant »
+
+(Titre jusqu'au deck v3 : « L'écran change : mes step definitions cassent, pas l'agent ».)
+
+# Deck v4 (branche `deck-v4`) : le message sans contresens, le vocabulaire en clair, des captures réelles
+
+Relecture de Mekki sur le deck v3 :
+1. le mot imagé utilisé pour les step definitions n'a pas de sens en français ;
+2. « je comprends que le test est inutile » : contresens grave, le talk ne doit pas faire croire que les tests Cucumber sont inutiles ;
+3. ajouter des captures d'écran de l'appli, des tests Cucumber et Playwright.
+
+Réponses :
+
+| Point | Ce qui change |
+|---|---|
+| Vocabulaire | Le mot imagé est retiré partout (slides, notes, PLAN, propositions, README, outil/README, page de démo, cette revue ; son équivalent anglais aussi). On dit : « les step definitions : le code Java qui traduit chaque phrase du scénario en clics Playwright », puis « step definitions » ou « code d'automatisation ». Slide 3 : lexique Gherkin, Cucumber, Playwright, step definition, aria-label ; slide 1 : « agent : une IA qui pilote un vrai navigateur ». |
+| Message | Nouveau titre (l'ancien opposait les tests à l'agent). Slide 4 : « Ces tests sont précieux ». Slide 7 : le problème est la **maintenance** (« ce n'est pas le test qui est en cause »). Slide 8 : « Ce que ce talk ne dit pas : supprimez vos tests Cucumber. Gardez-les. » Slide 9 : schéma « qui fait quoi » (Cucumber à chaque commit ; l'agent après une refonte, pour un scénario neuf, pour repérer l'ambigu). Slide 14 : « L'agent ne remplace pas la CI ». Slide 15 : « Gardez vos tests Cucumber en CI. Ajoutez des yeux pour les jours où l'écran change. » |
+| Captures | 13 images réelles dans `docs/slides/img/` (liste et légendes : `slides/PLAN.md`) : écrans v1 et v2, scénario + step definition avec le sélecteur surligné, journal CI vert (v1) et rouge (v2) tiré du vrai job `reference-cucumber-v2` (run 45566605569), HTML du bouton avant/après, rapports gherkin-eyes v1 et v2. WebKit de Playwright sans fenêtre ; générateur : `slides/captures/`. |
+
+## Test de clarté v4 (relecteur neuf à chaque tour, 3 tours au plus)
+
+Méthode : un agent relecteur neuf (aucun accès au dépôt ni aux outils) reçoit seulement le texte des slides (sans notes)
+et la liste des captures avec ce qu'on y voit ; profil « développeur Java intermédiaire ». Il répond : départ,
+problème, cible, comment, outil, « faut-il garder ses tests Cucumber ? pourquoi ? », mots non compris, gênes.
+Échec si une réponse est fausse, s'il pense que les tests sont inutiles, ou s'il ne comprend pas un mot.
+
+### Tour 1 : échec (vocabulaire)
+
+> 1. Départ : petite boutique de démo (3 écrans), 17 scénarios Gherkin ; Cucumber et Playwright les jouent en CI à chaque commit grâce à des step definitions Java ; rapide (1,4 s par scénario), gratuit, 17 verdicts attendus.
+> 2. Problème : le front refait l'écran, le HTML change (id, classes, aria-label) ; les step definitions ne trouvent plus les boutons et 7 scénarios justes passent au rouge alors que l'appli marche ; tant qu'on n'a pas réparé, la CI ne dit plus rien d'utile.
+> 3. Cible : on garde Cucumber en CI comme référence ; on ajoute à la demande un agent IA, à trois moments : après une refonte, pour un scénario neuf, en relecture pour l'ambigu.
+> 4. Comment : gherkin-eyes sur les .feature et l'URL ; l'agent lit le scénario seul, pilote un navigateur, regarde capture et arbre d'accessibilité, rend passe/échec/refus avec explication, rapport HTML et JUnit ; pendant ce temps, on répare les step definitions.
+> 5. Outil : gherkin-eyes, Apache-2.0, `pipx install …`, `gherkin-eyes features/ --url http://localhost:8080`, `-j 4`, `--sans-fenetre` ; il faut Python, Node.js et « une CLI d'agent avec sa clé ».
+> 6. Garder ses tests ? **Oui, c'est dit explicitement (slides 8 et 15)** : 20 fois plus rapides, gratuits, reproductibles ; l'agent coûte et n'est pas garanti stable ; il sert de filet pendant qu'on répare.
+> 7. Pas compris : « Tools-in-Action » ; « une CLI d'agent avec sa clé » (laquelle ?) ; lecteur d'écran et aria-label ; comment la CI traite un « refus » ; le détail des 204 ; le « 2e modèle » et son 9 sur 10 ; pipx.
+> 8. Gênes : 7 cassés mais 10 rouges ; centimes contre dollars ; durée cumulée contre attente réelle ; « scénario neuf » confus si la fonction n'est pas codée ; 204/204 fort à côté de « pas garanti » ; dépôt et outil aux noms différents.
+
+Verdict : les 6 réponses sont justes et le relecteur garde ses tests ; **échec** sur les mots non compris. Corrections :
+« Tools-in-Action (démo d'outil, 30 min) » ; aria-label ajouté au lexique ; « liste des boutons et champs avec leur nom » au lieu de « ce que lit un lecteur d'écran » ;
+« échec et refus y sont des tests en échec » (JUnit) ; détail des 204 ; juge à l'aveugle réécrit (10 verdicts, la 10e en désaccord) ;
+commentaire « pipx installe un outil Python » ; titre de la slide 6 « 7 scénarios justes sur 11 » et ligne « Bilan : 10 verdicts attendus sur 17, dont 3 pour une mauvaise raison » ;
+« centimes de dollar », « 2 min 24 s », « 2,22 $ les 17 » ; moment b : « fonction codée, scénario neuf : le jouer avant d'écrire sa step definition » ; « Sur mon appli, avec un seul modèle » sous le 204 ; nom du dépôt et dossier outil/ sur les slides 11 et 15.
+
+### Tour 2 : échec (vocabulaire)
+
+> 1. Départ : petite boutique en 3 écrans, 17 scénarios Gherkin exécutés par Cucumber et Playwright en CI à chaque commit, en 24 s ; 11 passent, les 6 pièges échouent comme prévu.
+> 2. Problème : refonte sans changement de comportement ; id, classes, aria-label changent ; 7 scénarios justes sur 11 cassent alors que l'appli marche ; tant qu'on n'a pas réparé, la CI ne dit plus si l'appli fonctionne.
+> 3. Cible : Cucumber reste la référence en CI ; un agent IA lancé à la demande après une refonte, pour jouer un scénario neuf avant sa step definition, et en relecture pour l'ambigu.
+> 4. Comment : l'agent lit le scénario sans step definition, regarde capture et liste des boutons, pilote un navigateur, rend passe/échec/refus avec explication, capture finale et JUnit ; 3 règles d'écriture.
+> 5. Outil : gherkin-eyes, `pipx install …`, `gherkin-eyes features/ --url …`, `-j 4`, `--sans-fenetre` ; Python, Node.js, « un agent en ligne de commande » avec clé payante, Sonnet 5.5, Apache-2.0.
+> 6. Garder ses tests ? **Oui, le talk le dit explicitement** : rapides (1,4 s contre 28 s), gratuits, même verdict par construction ; l'agent n'est qu'une aide le temps de les réparer.
+> 7. Pas compris : quel « agent en ligne de commande » installer ; Sonnet 5.5 (quel fournisseur ?) ; « capture seule, liste seule ou les deux » ; 2 step definitions pour 7 scénarios ; le nom du job CI « reference-cucumber-v2 » sur la capture v1 ; dépôt et outil aux noms différents.
+> 8. Gênes : 204/204 contre « pas garanti » et le désaccord 1 sur 10 ; pourquoi pas des sélecteurs plus robustes ; gain réel flou.
+
+Verdict : réponses justes, tests gardés ; **échec** sur les mots non compris. Corrections : la CLI nommée (« par défaut la CLI claude d'Anthropic, avec sa clé d'API payante, remplaçable par l'option --commande ») ;
+« 3 réglages de ce que voit l'agent » ; « réécrire 2 step definitions (les 7 scénarios passent par ces 2 étapes) » ; nom du job retiré des titres des captures de journal (« Journal de la CI · run 45566605569 ») ;
+slide 7 : « mes step definitions suivent déjà les conseils de Playwright (rôle, nom, data-testid) et cassent quand même ».
+
+### Tour 3 : réponses justes, tests gardés ; deux mots encore signalés, corrigés sans 4e tour
+
+> 1. Départ : une petite boutique en 3 écrans, 17 scénarios Gherkin exécutés par Cucumber et Playwright en CI ; 11 justes, 6 pièges qui doivent échouer ; 17/17, 1,4 s par scénario, gratuit.
+> 2. Problème : le front a refait le HTML (id, classes, aria-label) sans changer textes ni comportement ; 7 scénarios justes sur 11 passent au rouge, 3 pièges échouent pour une autre raison ; tant qu'on n'a pas réparé les step definitions, la CI ne dit plus si l'appli marche.
+> 3. Cible : Cucumber reste en CI à chaque commit ; un agent IA vient en renfort à trois moments : juste après une refonte, pour un scénario neuf qui n'a pas encore de step definition, en relecture pour repérer les scénarios ambigus.
+> 4. Comment : on lance l'outil sur les mêmes .feature, sans step definition ; l'agent lit, regarde capture et liste des boutons, clique dans un vrai navigateur, répond passe/échec/refus avec explication et écran final ; le jour de la refonte, il confirme que le comportement est bon (17/17) pendant qu'on répare tranquillement les 2 step definitions.
+> 5. Outil : gherkin-eyes (dépôt github.com/mekkiamiri/bdd-agent-eyes, dossier outil/, Apache-2.0), rapport HTML et JUnit ; `pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil"` ; Python, Node.js et une CLI d'agent (par défaut la CLI claude, clé d'API payante, remplaçable par --commande) ; `gherkin-eyes features/ --url http://localhost:8080`, `-j 4`, `--sans-fenetre`.
+> 6. Garder ses tests ? **« Oui. Le talk le dit explicitement : ils sont rapides (1,4 s contre 28 s en moyenne), gratuits et reproductibles par construction. Ils restent la référence. L'agent coûte environ 12 centimes par scénario, son verdict n'est pas garanti identique d'une fois à l'autre, et il sert seulement pendant qu'on répare les tests. »**
+> 7. Pas compris : « data-testid » (jamais expliqué) ; le calcul des 204 ; « liste des boutons et champs avec leur nom » : nom caché ou visible ? ; comment installer la CLI claude et sa clé ; « Sonnet 5.5 » ; quelle IA pour la vérification à l'aveugle, et pourquoi 10 verdicts.
+> 8. Gênes : on ne voit jamais l'agent attraper une vraie régression de l'appli (les échecs viennent des scénarios pièges) ; le choix du sélecteur par aria-label se discute ; 204/204 paraît plus fort que la méthode.
+
+Verdict : **les 6 réponses sont justes, et le relecteur garde ses tests pour les bonnes raisons** (le contresens de Mekki
+ne se reproduit à aucun des trois tours). Selon la règle stricte, le tour 3 n'est pas une réussite complète : deux mots
+introduits au tour 2 restaient non expliqués (« data-testid », « Sonnet 5.5 »). Le plafond de 3 tours étant atteint, ils
+sont corrigés sans 4e relecture : « attribut de test » au lieu de « data-testid » ; « modèle d'IA Sonnet 5.5 » ; « 204 =
+17 scénarios × 12 passages : 9 avant la refonte, 3 après » (les réglages passent en note) ; « avec leur nom, visible ou
+caché » ; juge nommé (« une autre IA (Opus 5.5) », « les 6 pièges + 4 au hasard »). La gêne la plus juste est
+reprise telle quelle dans les limites de la slide 14 : « pas de vraie régression mesurée (les 3 scénarios faux en
+tiennent lieu) ». L'installation de la CLI d'agent reste hors des slides (documentée dans `outil/README.md`).
+
+## Vérification visuelle
+
+Les 15 slides du deck construit ont été capturées (WebKit sans fenêtre, 1920 × 1080) et relues : rien de coupé. Corrigé
+en cours de route : HTML du bouton trop petit sur la slide 6 (rendu plus étroit, sur plusieurs lignes), règle 2 de la
+slide 13 qui débordait (image réduite), texte du bas de la slide 7 trop près du pied (raccourci). Trois aperçus joints :
+`slides/apercu/slide-01-titre.png`, `slides/apercu/slide-03-code.png`, `slides/apercu/slide-05-capture-avant-apres.png`.
 
 # Deck v3 (branche `deck-v3`) : cadre départ → problème → cible → comment, et l'outil gherkin-eyes
 
@@ -115,10 +198,10 @@ sujet ». Il répond en 5 lignes : départ, problème, cible, comment, outil. On
 
 ### Tour 1
 
-> 1. Point de départ : on écrit des scénarios Gherkin que Cucumber-JVM exécute avec Playwright en CI, grâce à du code de colle (les step definitions) qui transforme chaque phrase en clic sur un élément précis de la page.
-> 2. Problème : une refonte d'écran qui ne change aucun comportement casse 7 scénarios sur 17 parce que la colle visait un nom de bouton caché ou un attribut de test qui ont changé. Pire, 3 tests qui doivent échouer restent « conformes » parce qu'ils échouent plus tôt, sur une étape commune : le piège qu'ils devaient vérifier n'est plus atteint.
-> 3. Point cible : des scénarios qui survivent aux refontes sans qu'on touche à la colle, avec pour chaque scénario un verdict expliqué parmi trois (passe, échec, refus).
-> 4. Comment faire : un agent (un modèle d'IA, Sonnet 5.5) lit le scénario, regarde une capture d'écran et ce que lit un lecteur d'écran, puis clique et rend son verdict. On garde Cucumber en CI parce que l'agent est environ 20 fois plus lent et coûte autour de 12 centimes par scénario. On lance l'agent après une refonte, sur des scénarios neufs ou sur un écran qui n'a pas encore de colle. On écrit le Gherkin en nommant l'objet, le bouton et ce qu'on voit à l'écran.
+> 1. Point de départ : on écrit des scénarios Gherkin que Cucumber-JVM exécute avec Playwright en CI, grâce à du code d'automatisation (les step definitions) qui transforme chaque phrase en clic sur un élément précis de la page.
+> 2. Problème : une refonte d'écran qui ne change aucun comportement casse 7 scénarios sur 17 parce que les step definitions visaient un nom de bouton caché ou un attribut de test qui ont changé. Pire, 3 tests qui doivent échouer restent « conformes » parce qu'ils échouent plus tôt, sur une étape commune : le piège qu'ils devaient vérifier n'est plus atteint.
+> 3. Point cible : des scénarios qui survivent aux refontes sans qu'on touche aux step definitions, avec pour chaque scénario un verdict expliqué parmi trois (passe, échec, refus).
+> 4. Comment faire : un agent (un modèle d'IA, Sonnet 5.5) lit le scénario, regarde une capture d'écran et ce que lit un lecteur d'écran, puis clique et rend son verdict. On garde Cucumber en CI parce que l'agent est environ 20 fois plus lent et coûte autour de 12 centimes par scénario. On lance l'agent après une refonte, sur des scénarios neufs ou sur un écran qui n'a pas encore de step definitions. On écrit le Gherkin en nommant l'objet, le bouton et ce qu'on voit à l'écran.
 > 5. Outil à installer : gherkin-eyes, avec `pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil"`, puis `gherkin-eyes features/ --url http://localhost:8080`.
 >
 > Ce qui m'a gêné : les chiffres se mélangent (17/17, 51/51, 204/204, 11/11, 27 refus) sans que je sache sur quoi porte chaque total, et « un juge confirme 9 verdicts sur 10 » semble contredire « 204 verdicts justes sur 204 ».
@@ -136,15 +219,15 @@ Comparaison avec PLAN.md : les 5 réponses sont justes (départ, problème chiff
 
 ### Tour 2 (relecteur neuf, slides corrigées)
 
-> 1. Point de départ : on écrit des scénarios Gherkin que Cucumber exécute grâce à des step definitions (du code « de colle » qui traduit chaque phrase en clic Playwright). Banc de test : une appli de démo et 17 scénarios, dont 6 volontairement faux ou ambigus.
+> 1. Point de départ : on écrit des scénarios Gherkin que Cucumber exécute grâce à des step definitions (du code d'automatisation qui traduit chaque phrase en clic Playwright). Banc de test : une appli de démo et 17 scénarios, dont 6 volontairement faux ou ambigus.
 > 2. Problème : une refonte d'écran sans aucun changement de comportement fait échouer 7 scénarios justes sur 11, et il faut réécrire 2 step definitions. Pire, 3 scénarios faux restent rouges « comme prévu », mais ils échouent avant leur piège, donc ils ne testent plus rien.
-> 3. Point cible : des scénarios qui survivent aux refontes sans toucher à la colle, avec un verdict expliqué (passe, échec ou refus si le scénario est ambigu). Un agent lit le scénario, regarde l'écran, clique, et ne force ni ne devine.
-> 4. Comment faire : garder Cucumber en CI (20 fois plus rapide, gratuit). Lancer gherkin-eyes sur le dossier features avec l'URL de l'appli après une refonte, sur des scénarios neufs ou avant d'avoir écrit la colle. Écrire le Gherkin avec 3 règles : nommer l'objet, nommer le bouton, dire ce qu'on voit.
+> 3. Point cible : des scénarios qui survivent aux refontes sans toucher aux step definitions, avec un verdict expliqué (passe, échec ou refus si le scénario est ambigu). Un agent lit le scénario, regarde l'écran, clique, et ne force ni ne devine.
+> 4. Comment faire : garder Cucumber en CI (20 fois plus rapide, gratuit). Lancer gherkin-eyes sur le dossier features avec l'URL de l'appli après une refonte, sur des scénarios neufs ou avant d'avoir écrit les step definitions. Écrire le Gherkin avec 3 règles : nommer l'objet, nommer le bouton, dire ce qu'on voit.
 > 5. Outil à installer : gherkin-eyes, avec `pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil"`, puis `gherkin-eyes features/ --url http://localhost:8080`.
 >
 > Ce qui m'a gêné : trop de totaux différents (17/17, 51/51, 204/204, 9+3 passages, 27 passages). Je ne sais pas d'où vient 51, et je dois refaire le calcul pour comprendre comment « 7 cassés » et « 3 encore conformes » donnent 10/17.
 > Ce qui m'a gêné : « l'agent » apparaît dans le titre mais n'est présenté qu'à la slide 6. On voit un coût en $ et « Sonnet 5.5 », mais rien ne dit quel modèle ou quelle clé d'API configurer pour lancer l'outil. Et « sans dépendance » me semble contredire « piloté par Playwright MCP ».
-> Ce qui m'a gêné : le dépôt s'appelle bdd-agent-eyes et l'outil gherkin-eyes. Les mots « colle », « refus » et « un 2e modèle » demandent un temps d'adaptation.
+> Ce qui m'a gêné : le dépôt s'appelle bdd-agent-eyes et l'outil gherkin-eyes. Les mots « [mot imagé retiré en v4] », « refus » et « un 2e modèle » demandent un temps d'adaptation.
 
 Comparaison avec PLAN.md : **réussi**. Les 5 réponses sont justes et précises, plus précises qu'au tour 1 : le problème
 est chiffré sur les bons totaux (7 justes sur 11, 2 step definitions), le faux vert est compris sans l'orateur, et les 3 gestes
@@ -195,7 +278,7 @@ Objectif et promesse écrits en tête de `slides/PLAN.md`, table slide par slide
 | **B. « L'écran change : mes step definitions cassent, pas l'agent »** | 58 | Même idée, ≤ 60, la tension en premier | Un peu plus sec |
 | C. « Gherkin joué par un agent qui voit l'écran : 204 verdicts sur 204 » | 65 | Chiffré | Promet la performance, pas la leçon ; le talk conclut « gardez Cucumber en CI » |
 
-**Choisi : B.** Il dit la douleur (la colle casse), le contraste (pas l'agent), et ne promet pas « sans step definitions » : il reste compatible avec la conclusion « Cucumber en CI ». « Mes » assume que c'est une mesure personnelle, sur une appli à moi. Titre court du pied de slide : « Mes step definitions cassent, pas l'agent ». Anglais : « The screen changes: my step definitions break, the agent doesn't ».
+**Choisi : B.** Il dit la douleur (les step definitions cassent), le contraste (pas l'agent), et ne promet pas « sans step definitions » : il reste compatible avec la conclusion « Cucumber en CI ». « Mes » assume que c'est une mesure personnelle, sur une appli à moi. Titre court du pied de slide : « Mes step definitions cassent, pas l'agent ». Anglais : « The screen changes: my step definitions break, the agent doesn't ».
 
 ### Problèmes trouvés
 
@@ -210,7 +293,7 @@ Objectif et promesse écrits en tête de `slides/PLAN.md`, table slide par slide
 
 ### Skim test
 
-Titres seuls (voir `PLAN.md`) : la tension arrive à la slide 2, la résolution est annoncée dès le titre et prouvée en 7-8, le revers (9-10) arrive avant la recommandation, qui répond à la complication (11 : « là où la colle ne suit pas »). L'argument tient sans le corps. Seul accroc : la 3 est descriptive plus que conclusive ; gardée, parce qu'elle installe le mécanisme en 10 secondes.
+Titres seuls (voir `PLAN.md`) : la tension arrive à la slide 2, la résolution est annoncée dès le titre et prouvée en 7-8, le revers (9-10) arrive avant la recommandation, qui répond à la complication (11 : « là où les step definitions ne suit pas »). L'argument tient sans le corps. Seul accroc : la 3 est descriptive plus que conclusive ; gardée, parce qu'elle installe le mécanisme en 10 secondes.
 
 ### Reste après la revue 1
 
@@ -232,7 +315,7 @@ Justes : 153/153 (33 passe, 9 echec, 9 refus par vue), 51/51 sur v2, 0 faux posi
 | 🟡 | Slide 4 | « en 20 secondes » : les passages durent 19 à 25 s. | « en une vingtaine de secondes ». |
 | 🟡 | Slide 6 | Citation coupée sans le signaler (prix, fin « par exemple « Ajouter le Marteau » »). « Cucumber ne dit pas pourquoi » : son message dit ce qu'il cherchait. | Coupes marquées « […] » ; note nuancée (délai de 2 s, message qui dit ce qu'il cherchait, pas ce qui manque au scénario). |
 | 🟡 | Slide 10 | « 1,4 s par scénario » est une moyenne qui inclut l'attente de 2 s des 6 pièges. | Dit en note. |
-| 🟡 | Slide 11 | « Nouvel écran » présenté comme tiré d'un résultat : aucune mesure dédiée. | Note : c'est une déduction (tous les passages se font sans colle), pas une mesure. Promesse 2 gardée, formulée « jouer un écran qui n'a pas encore de colle ». |
+| 🟡 | Slide 11 | « Nouvel écran » présenté comme tiré d'un résultat : aucune mesure dédiée. | Note : c'est une déduction (tous les passages se font sans code d'automatisation), pas une mesure. Promesse 2 gardée, formulée « jouer un écran qui n'a pas encore de step definitions ». |
 | 🟡 | Proposition EN | « On 17 trapped scenarios it gave 204 correct verdicts » mélange scénarios et passages, et tait que l'appli est celle de l'auteur ; « 10/17 … plus 3 traps » laisse croire 10 + 3. | « On my own small demo app… 204 correct verdicts in 204 runs » ; « 3 of the 10 that still match only because… » ; mesure datée. |
 | 🟡 | « C'était avant » | Mesure de novembre 2026 avec Sonnet 5.5, talk en avril 2027 : le modèle aura changé. | Date et modèle sur la slide 10 ; note : le banc permet de refaire la mesure avec le modèle du jour. |
 | 🟡 | Jargon | « Contexte » (slide 9) et « data-testid » (slide 8) non expliqués. | Expliqués dans les notes (à dire à l'oral). |
@@ -252,13 +335,13 @@ Nouvelle `slides/PROPOSITION-FR.md` (titre, abstract de 1 061 caractères en 3 p
 
 ### Test des 30 secondes
 
-Titre + 1re phrase : « L'écran change : mes step definitions cassent, pas l'agent » / « Quand l'interface change sans que le comportement change, ce sont les step definitions qui cassent… ». On comprend le problème (la colle casse sur une refonte) et la piste (un agent qui voit l'écran) sans lire la suite. Avant correction, la 1re phrase anglaise parlait de « code le plus fragile » sans lien avec le titre : réalignée sur la refonte.
+Titre + 1re phrase : « L'écran change : mes step definitions cassent, pas l'agent » / « Quand l'interface change sans que le comportement change, ce sont les step definitions qui cassent… ». On comprend le problème (les step definitions casse sur une refonte) et la piste (un agent qui voit l'écran) sans lire la suite. Avant correction, la 1re phrase anglaise parlait de « code le plus fragile » sans lien avec le titre : réalignée sur la refonte.
 
 ### Le débutant comprend-il chaque slide ?
 
 | Slide | Obstacle | Correction |
 |---|---|---|
-| 2 | « step definition » expliqué, mais le mot « colle », utilisé dès la 4 et jusqu'à la 11, n'était jamais défini | Commentaire du code : « step definition, la « colle » » + note |
+| 2 | « step definition » expliqué, mais le mot imagé (retiré en v4), utilisé dès la 4 et jusqu'à la 11, n'était jamais défini | Commentaire du code : « step definition (code d'automatisation) » + note |
 | 7 | « Arbre d'accessibilité » dans le tableau | Lignes renommées « Ce que lit un lecteur d'écran » / « Une capture d'écran », les mots de la slide 3 |
 | 9 | « le Contexte » (mot Gherkin) | « le Contexte (étapes communes) » sur la slide + note |
 | 10 | « WebKit, Chromium » | « deux navigateurs différents (WebKit, Chromium) » |
@@ -289,7 +372,7 @@ Titre + 1re phrase : « L'écran change : mes step definitions cassent, pas l'ag
 | Gravité | Où | Problème | Correction |
 |---|---|---|---|
 | 🔴 | Proposition FR | Absente. | Écrite (format du coach, chiffres repris de la revue 2). |
-| 🟡 | Slides 2 → 11 | « Colle » jamais défini. | Défini à la slide 2. |
+| 🟡 | Slides 2 → 11 | Le mot imagé (retiré en v4) jamais défini. | Défini à la slide 2. |
 | 🟡 | Proposition EN | 1re phrase décalée du titre ; « You leave with » sans les deux-points ni les 3 éléments séparés. | Réécrite. |
 | 🟡 | Track | « Development practices » sans dire pourquoi ; le track IA serait le plus évident et le plus saturé. | Track tests et qualité recommandé, raison notée. |
 | 🟡 | Légitimité et risque speaker à 3 | Rien de citable sur la scène ni sur le BDD en public. | Non réparable sans Mekki : champs « à compléter » dans les notes au comité. |

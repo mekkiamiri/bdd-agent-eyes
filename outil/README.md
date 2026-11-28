@@ -4,9 +4,11 @@
 `passe`, `échec`, ou `refus` quand le scénario est ambigu.** Sortie : un rapport HTML (verdict, explication,
 capture de l'écran final) et un fichier JUnit XML que votre CI sait lire.
 
-À quoi ça sert : garder Cucumber en CI, et lancer `gherkin-eyes` là où les step definitions ne suivent pas :
-après une refonte d'écran (savoir si l'appli marche pendant qu'on répare la colle), sur un écran qui n'a pas encore
-de colle, ou pour relire des scénarios neufs (il refuse ceux qu'on ne peut pas jouer sans deviner).
+À quoi ça sert : **il ne remplace pas vos tests Cucumber**, qui restent la référence en CI (rapides, gratuits,
+reproductibles). Lancez `gherkin-eyes` aux moments où les step definitions (le code Java qui traduit chaque phrase du
+scénario en clics Playwright) ne suivent pas : juste après une refonte d'écran, pour savoir si le comportement est
+toujours bon pendant qu'on répare les step definitions ; sur un scénario neuf, quand la fonction est codée mais pas
+encore sa step definition ; ou pour relire des scénarios (il refuse ceux qu'on ne peut pas jouer sans deviner).
 
 ## Trois commandes
 

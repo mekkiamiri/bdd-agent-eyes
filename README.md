@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/mekkiamiri/bdd-agent-eyes/actions/workflows/ci.yml/badge.svg)](https://github.com/mekkiamiri/bdd-agent-eyes/actions/workflows/ci.yml)
 
-**Le talk : quand l'écran change sans que le comportement change, ce sont les step definitions qui cassent (7 scénarios Cucumber sur 17 sur notre appli de démo). L'outil livré, [`gherkin-eyes`](outil/), fait jouer vos scénarios Gherkin par un agent qui regarde l'écran et rend un verdict expliqué (passe, échec, refus), avec un rapport HTML et un fichier JUnit.**
+**Le talk : gardez vos tests Cucumber en CI ; mais quand l'écran change sans que le comportement change, leurs step definitions (le code Java qui traduit chaque phrase en clics Playwright) cassent : 7 scénarios justes sur 11 sur notre appli de démo, et la CI ne dit plus si l'appli marche tant qu'on ne les a pas réparées. L'outil livré, [`gherkin-eyes`](outil/), fait jouer les mêmes scénarios Gherkin par un agent qui regarde l'écran et rend un verdict expliqué (passe, échec, refus), avec un rapport HTML et un fichier JUnit : pour ces moments-là (après une refonte, scénario neuf, scénario ambigu), jamais à la place de la CI.**
 
 ```sh
 pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil"

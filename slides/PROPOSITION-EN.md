@@ -6,15 +6,15 @@
 
 ## Title
 
-The screen changes: my step definitions break, the agent doesn't
+The screen changes: my Cucumber tests break, an agent checks in the meantime
 
 ## Abstract
 
-You write Gherkin, and Cucumber plays it through step definitions, the glue code that finds each button. The day the front end redesigns a screen without changing its behaviour, that glue is what breaks: on my demo app, one redesign breaks 7 of 17 scenarios, and 3 more still "match" while testing nothing.
+You write Gherkin scenarios; Cucumber runs them through step definitions, the Java code that turns each sentence into Playwright clicks. These tests are valuable: fast, free, run in CI on every commit. Keep them. But the day the front end redesigns a screen without changing its behaviour, they break: on my demo app, 7 of 11 correct scenarios turn red, and 3 more fail for another reason. Until the step definitions are fixed, CI no longer tells you whether the app works.
 
-The target: scenarios that survive redesigns, with an explained verdict, without rewriting the glue. Live, gherkin-eyes, an open source tool I built on Playwright MCP, has an agent read each scenario, look at the screen, click, and answer pass, fail or refuse (ambiguous scenario), with a screenshot as evidence. Measured with the same agent: 204 correct verdicts in 204 runs, redesign included; but 28 s and 12 cents per scenario.
+Live, gherkin-eyes, an open source tool I built on Playwright MCP: an agent (an AI driving a real browser) reads each scenario, looks at the screen, clicks, and answers pass, fail or refuse (ambiguous scenario), with a screenshot as evidence. It does not replace CI (28 s and 12 cents per scenario); it helps right after a redesign, on a new scenario, or to spot ambiguous ones. Measured: 204 correct verdicts in 204 runs, redesign included.
 
-You leave with: gherkin-eyes (one command, an HTML report and a JUnit file for CI); three moves: keep Cucumber in CI, run the agent after a redesign or on new scenarios, write Gherkin with three rules.
+You leave with gherkin-eyes, a "who does what" split between Cucumber and the agent, and three writing rules.
 
 ## Notes for the committee
 
@@ -22,9 +22,9 @@ You leave with: gherkin-eyes (one command, an HTML report and a JUnit file for C
 - **Everything shown is measured, and in the repo**: github.com/mekkiamiri/bdd-agent-eyes. 17 Gherkin scenarios on a small demo app (11 correct, 3 wrong, 3 ambiguous, ground truth tagged on each). Agent: 153 runs on the original app (3 ways of seeing the screen × 3 runs), 153 correct verdicts, 0 false positives; 51 runs on the redesigned app, 51 correct. Cucumber + Playwright reference in CI: 17/17 on the original app, 10/17 after the redesign (7 correct scenarios broken by two locator changes; and 3 of the 10 that still match only because the trap scenarios now fail on an earlier step). Durations and costs per scenario are in the raw results. Measured on 24-25 November 2026; the bench lets anyone rerun it with today's model.
 - **Live demo, with a plan B**: gherkin-eyes plays one scenario live (about 20 s) and opens its report; then the same command on the redesigned app. Pre-generated reports (outil/exemple/) and a recorded video are ready in case the network or the model fails.
 - **Limits said on stage**: the app and the redesign were written by the speaker; one model (Sonnet 5.5); the agent ran on WebKit, Cucumber on Chromium; the step definitions already use roles and labels, so CSS or XPath selectors would likely break more (not measured).
-- **Structure**: starting point (Gherkin + step definitions) → problem (the redesign breaks 7 of 17) → target (verdicts that survive and explain themselves) → how (gherkin-eyes + 3 moves).
-- **Quickie (20 min) variant**: 9 of the 13 slides, the tool demo stays.
-- **Not a product pitch**: the takeaway is where an agent pays off and where Cucumber stays better (speed, cost, determinism in CI).
+- **Structure**: starting point (Gherkin, Cucumber, Playwright, step definitions; these tests run in CI and we keep them) → problem (their maintenance: the redesign breaks 7 of 11 correct scenarios, and CI no longer says whether the app works) → target (an explicit "this talk does not say: delete your tests" slide; who does what: Cucumber on every commit, the agent at three moments) → how (gherkin-eyes, before and after the redesign, and its price).
+- **Quickie (20 min) variant**: 10 of the 15 slides, the tool demo stays.
+- **Not a product pitch, and not "throw away your tests"**: the takeaway is keep Cucumber in CI (speed, cost, determinism) and use the agent only at the moments where step definitions cannot keep up.
 
 ## Bio
 

@@ -1,213 +1,267 @@
-<!-- Slides du talk « L'écran change : mes step definitions cassent, pas l'agent » (Tools-in-Action 30 min, 13 slides)
-     Construire : python3 <kit>/build_deck.py slides/slides.html docs/slides/index.html "Mes step definitions cassent, pas l'agent"
-     Fil : DÉPART (1-2) → PROBLÈME (3-4) → CIBLE (5-7) → COMMENT (8-13). Le surtitre de chaque slide dit l'étape.
-     Départ : on écrit du Gherkin, Cucumber le joue grâce à des step definitions (la colle).
-     Problème : une refonte d'écran sans changement de comportement casse 7 scénarios sur 17, et 3 tests restent « conformes » sans plus rien tester.
-     Cible : des scénarios qui survivent aux refontes, avec un verdict expliqué (passe, échec, refus), sans réécrire la colle.
-     Comment : l'outil gherkin-eyes (dossier outil/) + 3 gestes : Cucumber en CI ; gherkin-eyes après une refonte ou pour relire ; 3 règles d'écriture.
-     Plan et minutage : slides/PLAN.md. Chiffres : resultats/LISEZMOI.md, outil/exemple/, revue/juge-aveugle.json, slides/REVUE.md. -->
+<!-- Slides du talk « L'écran change : mes tests Cucumber cassent, un agent vérifie en attendant » (Tools-in-Action 30 min, 15 slides)
+     Construire : python3 <kit>/build_deck.py slides/slides.html docs/slides/index.html "Mes tests cassent, un agent vérifie en attendant"
+     Fil : DÉPART (1-4) → PROBLÈME (5-7) → CIBLE (8-10) → COMMENT (11-15). Le surtitre de chaque slide dit l'étape.
+     Départ : on écrit des scénarios Gherkin ; Cucumber les joue grâce aux step definitions, le code Java qui traduit chaque phrase en clics Playwright ; ces tests tournent en CI à chaque commit, et ils sont précieux.
+     Problème : leur maintenance. Une refonte d'écran sans changement de comportement casse 7 scénarios sur 17, et 3 tests échouent pour une autre raison : tant que les step definitions ne sont pas réparées, on ne sait plus si l'appli marche.
+     Cible : garder les tests ; savoir tout de suite après une refonte si le comportement est bon ; vérifier un scénario neuf avant d'écrire son code ; repérer les scénarios ambigus.
+     Comment : l'outil gherkin-eyes (dossier outil/), lancé à ces moments-là, jamais à la place de la CI.
+     Captures : docs/slides/img/ (liste et légendes dans slides/PLAN.md). Chiffres : resultats/LISEZMOI.md, outil/exemple/, outil/exemple-v2/, revue/juge-aveugle.json. -->
 
-<!-- Ce que je veux dire : je vais partir de ce que vous faites déjà (Gherkin + Cucumber), montrer ce qui casse, où on veut aller, et vous donner l'outil pour y aller. -->
+<!-- Ce que je veux dire : je pars de ce que vous faites déjà (des tests Cucumber), je montre ce qui coûte quand l'écran change, et je donne un outil qui aide pendant ces moments-là, sans toucher à vos tests. -->
 <section class="slide">
   {{RULER}}
   <div class="pad" style="top:200px">
-    <div class="k reveal">Devoxx France 2027 · Tools-in-Action</div>
-    <h1 class="reveal" style="margin-top:40px;font-size:104px">L'écran change :<br>mes step definitions<br><em>cassent</em>, pas l'agent.</h1>
-    <p class="reveal" style="margin-top:44px;font-size:30px">Départ → problème → cible → comment : un outil open source, <em>gherkin-eyes</em></p>
+    <div class="k reveal">Devoxx France 2027 · Tools-in-Action (démo d'outil, 30 min)</div>
+    <h1 class="reveal" style="margin-top:40px;font-size:100px">L'écran change :<br>mes tests Cucumber <em>cassent</em>,<br>un agent vérifie en attendant.</h1>
+    <p class="reveal" style="margin-top:44px;font-size:28px">Départ → problème → cible → comment · un outil open source, <em>gherkin-eyes</em><br><span class="muted">agent : une IA qui pilote un vrai navigateur, comme un testeur qui regarde l'écran</span></p>
   </div>
   <div style="position:absolute;right:120px;bottom:120px;text-align:right" class="reveal"><h3>Mekki Amiri</h3><p class="muted" style="font-size:24px;margin:8px 0 0">Tech Lead · architecte système</p></div>
-  <aside class="notes">Ouverture : « Qui écrit du Gherkin ? Qui maintient le code derrière ? Gardez la main levée. » Annoncer le chemin en une phrase : d'où vous partez, ce qui fait mal, où on veut aller, et l'outil pour y aller, que vous pourrez installer en sortant. Version Quickie : voir PLAN.md. Transition : partons de votre quotidien.</aside>
+  <aside class="notes">Ouverture : « Qui a des tests Cucumber ? Qui a déjà passé une journée à les réparer après une refonte d'écran ? Gardez la main levée. » Annoncer tout de suite : je ne vais pas vous dire de jeter vos tests ; je vais vous montrer ce qui coûte quand l'écran change, et un outil pour ces jours-là. Le chemin : d'où vous partez, ce qui fait mal, où on veut aller, comment y aller. Transition : voici l'appli de démo.</aside>
 </section>
 
-<!-- Ce que je veux dire : le point de départ, c'est vous : du Gherkin lisible par tous, et derrière chaque phrase, du code Java qui cherche un élément de l'écran. -->
+<!-- Ce que je veux dire : voici l'appli sur laquelle tout est mesuré ; elle est petite, elle est à moi, et vous allez la revoir après sa refonte. -->
 <section class="slide">
   <div class="pad">
     <div class="k reveal" style="font-size:20px;opacity:.75">1 · Départ</div>
-    <h2 class="reveal" style="font-size:70px;margin-top:20px">Vous écrivez du Gherkin. Cucumber le joue<br>grâce à du code de <em>colle</em> : les step definitions.</h2>
-    <pre class="code reveal" style="margin-top:36px">Quand j'ajoute "Marteau" au panier</pre>
-    <pre class="code reveal" style="margin-top:24px"><span class="c">// step definition (la « colle ») : traduit la phrase en clic</span>
-page.getByRole(BUTTON, nom(<span class="h">"Ajouter " + produit + " au panier"</span>))
-    .click();</pre>
-    <p class="muted reveal" style="margin-top:28px;font-size:26px">Mon banc : une appli de démo, 17 scénarios (11 justes, 6 faux ou ambigus exprès), chacun avec son verdict attendu.</p>
-  </div>
-  {{CHROME}}
-  <aside class="notes">En haut, ce que lit le métier. En bas, la step definition, que j'appellerai la colle : le code Java qui transforme la phrase en clic (src/test/java/…/Etapes.java, ligne 96, simplifiée). Elle cherche le bouton par un nom que personne ne voit à l'écran (l'aria-label, le nom donné aux lecteurs d'écran). Mon banc : « La Quincaillerie », une petite appli écrite par moi, 17 scénarios dont 6 faux ou ambigus exprès, chacun étiqueté avec le verdict attendu. Transition : tout va bien, jusqu'au jour où le front refait l'écran.</aside>
-</section>
-
-<!-- Ce que je veux dire : le problème, chiffré : une refonte qui ne change aucun comportement casse 7 scénarios sur 17 ; l'appli marche, ce sont les tests qui sont rouges. -->
-<section class="slide">
-  <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">2 · Problème</div>
-    <h2 class="reveal" style="font-size:68px;margin-top:20px">Une refonte d'écran, aucun comportement changé :<br>Cucumber casse <em>7 scénarios sur 17</em>.</h2>
-    <table class="m reveal" style="margin-top:40px">
-      <tr><th>Cucumber + Playwright</th><th>Avant la refonte</th><th>Après la refonte</th></tr>
-      <tr><td>Scénarios justes qui passent</td><td class="n">11 / 11</td><td class="n">4 / 11</td></tr>
-      <tr><td>Verdicts conformes (= le verdict attendu)</td><td class="n">17 / 17</td><td class="n">10 / 17</td></tr>
-      <tr><td>Colle à réécrire</td><td class="n">—</td><td class="n">2 step definitions</td></tr>
-    </table>
-    <p class="muted reveal" style="margin-top:30px;font-size:26px">Mêmes textes visibles, mêmes règles. Un nom de bouton caché reformulé, un attribut de test renommé.</p>
-  </div>
-  {{CHROME}}
-  <aside class="notes">Refonte réaliste en 10 changements (docs/app-v2/CHANGEMENTS.md) : id et classes renommés, boutons regroupés, ordre changé, aria-label des boutons « Ajouter » reformulé pour l'accessibilité, data-testid renommé (un attribut posé exprès pour les tests). Les textes à l'écran et le comportement ne bougent pas. CI, job reference-cucumber-v2, run 45566605569 du 25/11/2026 : 17/17 avant, 10/17 après ; les 7 cassés passent tous par deux étapes, et seulement elles (resultats/LISEZMOI.md). Je ne chiffre pas le temps de réparation : je ne l'ai pas mesuré. Transition : le rouge, au moins, se voit.</aside>
-</section>
-
-<!-- Ce que je veux dire : plus grave que le rouge, le faux vert ; 3 tests sont comptés conformes alors qu'ils ne testent plus leur piège. -->
-<section class="slide">
-  <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">2 · Problème</div>
-    <h2 class="reveal" style="font-size:70px;margin-top:20px">Pire que le rouge : 3 tests restent « conformes »<br>mais <em>ne testent plus rien</em>.</h2>
-    <p class="reveal" style="margin-top:36px">Un scénario faux doit échouer sur son piège (ici, un bouton grisé).</p>
-    <pre class="code reveal" style="margin-top:28px;font-size:24px">avant la refonte : ✘ échoue sur le piège       <span class="c">← il teste le bouton grisé</span>
-après la refonte : <span class="h">✘ échoue plus tôt</span>          <span class="c">← sur une étape commune, avant le piège</span></pre>
-    <p class="reveal" style="margin-top:36px">Toujours rouge comme prévu, donc « conforme ». Mais le piège n'est plus testé.</p>
-  </div>
-  {{CHROME}}
-  <aside class="notes">Exemple : « Message quand les conditions ne sont pas cochées » échouait sur « je clique sur "Valider la commande" » (bouton grisé, le piège) ; après la refonte, il échoue sur « j'ajoute "Marteau" au panier ». Ces scénarios faux doivent échouer, et ils échouent : la suite les compte conformes. Mais ils tombent dans le Contexte (en Gherkin, les étapes communes jouées avant chaque scénario du fichier), avant d'atteindre leur piège. Trois cas sur six : celui-ci, « La commande est enregistrée », et « Ajouter un produit épuisé » (même étape, autre cause ; mon script ne le détecte pas, je l'ai lu dans le journal Playwright). Source : resultats/LISEZMOI.md. Transition : alors, où veut-on arriver ?</aside>
-</section>
-
-<!-- Ce que je veux dire : la cible en une phrase, et la preuve qu'elle est atteignable : sur la même refonte, l'agent garde tous ses verdicts justes. -->
-<section class="slide">
-  <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">3 · Cible</div>
-    <h2 class="reveal" style="font-size:70px;margin-top:20px">La cible : des scénarios qui <em>survivent</em> aux refontes,<br>avec un verdict expliqué, sans réécrire la colle.</h2>
-    <div class="readouts reveal" style="margin-top:50px">
-      <div><b>51 / 51</b><span>verdicts justes après la refonte (17 scénarios × 3)</span></div>
-      <div><b>0</b><span>ligne de colle touchée</span></div>
-      <div><b>3</b><span>verdicts : passe · échec · refus (scénario ambigu)</span></div>
+    <h2 class="reveal" style="font-size:66px;margin-top:20px">Mon appli de démo : une petite boutique en 3 écrans,<br>et <em>17 scénarios</em> qui la décrivent.</h2>
+    <div class="cols reveal" style="margin-top:40px;grid-template-columns:1fr 1fr 1fr;gap:32px;align-items:start">
+      <figure style="margin:0"><img src="img/app-v1-catalogue.png" alt="Écran Catalogue de l'appli d'origine : Marteau, Tournevis épuisé, Mètre ruban, panier vide" style="width:100%;border:2px solid #2a2e31"><figcaption class="muted" style="font-size:22px;margin-top:12px">Catalogue · Tournevis épuisé, bouton grisé</figcaption></figure>
+      <figure style="margin:0"><img src="img/app-v1-panier.png" alt="Écran Catalogue avec le panier rempli : Marteau et Mètre ruban, total 21,90 €" style="width:100%;border:2px solid #2a2e31"><figcaption class="muted" style="font-size:22px;margin-top:12px">Panier · 2 articles, 21,90 €, code promo</figcaption></figure>
+      <figure style="margin:0"><img src="img/app-v1-livraison.png" alt="Écran Livraison rempli : nom, adresse, code postal, conditions cochées" style="width:100%;border:2px solid #2a2e31"><figcaption class="muted" style="font-size:22px;margin-top:12px">Livraison · adresse, conditions de vente</figcaption></figure>
     </div>
+    <p class="muted reveal" style="margin-top:30px;font-size:24px">17 scénarios : 11 justes, et 6 faux ou ambigus exprès (des pièges), chacun avec le verdict attendu.</p>
   </div>
   {{CHROME}}
-  <aside class="notes">Ce qu'on veut : quand l'écran change sans que le comportement change, les scénarios gardent le même verdict ; quand un scénario est faux, on sait pourquoi ; quand il est ambigu, on nous le dit au lieu de deviner. C'est atteignable : un agent qui regarde l'écran, sur l'interface refondue, 17 scénarios × 3 passages, 51 verdicts justes sur 51, rien à toucher (25/11/2026, Sonnet 5.5, resultats/robustesse-v2/). « Refus » : le scénario est ambigu, l'agent refuse de deviner. Transition : comment ça marche ?</aside>
+  <aside class="notes">« La Quincaillerie » : une appli statique écrite par moi pour le talk (docs/app, ouverte en local). Trois écrans : connexion (non montrée), catalogue avec le panier, livraison. Captures réelles de l'appli (WebKit sans fenêtre). Les 17 scénarios sont dans features/ : 11 justes, 3 faux (ils doivent échouer), 3 ambigus (on ne peut pas les jouer sans deviner). Je le dis tout de suite : l'appli et les pièges sont les miens. Transition : comment ces scénarios deviennent des tests.</aside>
 </section>
 
-<!-- Ce que je veux dire : le mécanisme en trois verbes, et la mesure qui dit que ce n'est pas un coup de chance. -->
+<!-- Ce que je veux dire : je pose les mots une fois pour toutes ; une phrase Gherkin, et derrière, du code Java qui cherche le bouton et clique. -->
 <section class="slide">
   <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">3 · Cible</div>
-    <h2 class="reveal" style="font-size:70px;margin-top:20px">Un agent lit le scénario, regarde l'écran, clique :<br><em>204 verdicts justes sur 204</em> passages.</h2>
-    <ul class="steps reveal">
-      <li data-n="01">Il lit <span class="muted">· le scénario seul, sans la réponse attendue</span></li>
-      <li data-n="02">Il regarde <span class="muted">· une capture, et ce que lit un lecteur d'écran</span></li>
-      <li data-n="03">Il répond <span class="muted">· passe, échec, ou refus, avec ce qu'il a vu</span></li>
-    </ul>
-    <p class="muted reveal" style="margin-top:30px;font-size:26px">204 = les 17 scénarios joués 12 fois : 9 avant la refonte, 3 après. Juste = le verdict attendu.</p>
-  </div>
-  {{CHROME}}
-  <aside class="notes">Un modèle de langage (Sonnet 5.5) pilote un vrai navigateur via Playwright MCP (Microsoft, open source). « Ce que lit un lecteur d'écran » : l'arbre d'accessibilité, la liste des boutons, champs et textes avec leur nom. Consigne (agent/CONSIGNE.md) : pas de clic forcé, pas de script, le droit de refuser. 204 = 153 passages sur l'appli d'origine (17 scénarios × 3 façons de voir × 3 passages) + 51 sur la refonte ; 0 « passe » à tort (resultats/LISEZMOI.md, 24-25/11/2026). Transition : « juste », même quand l'appli est piégée ?</aside>
-</section>
-
-<!-- Ce que je veux dire : il ne tombe pas dans les pièges et refuse l'ambigu ; je dis tout de suite que l'appli et les pièges sont les miens. -->
-<section class="slide">
-  <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">3 · Cible</div>
-    <h2 class="reveal" style="font-size:66px;margin-top:20px">Bouton grisé, trois boutons « Ajouter » :<br>il ne force pas, il ne <em>devine</em> pas.</h2>
-    <div class="cols reveal" style="margin-top:36px;grid-template-columns:1fr 1fr;gap:48px;align-items:start">
-      <img src="ecran-epuise.png" alt="Écran final capturé par l'agent : Tournevis épuisé, bouton Ajouter grisé, panier à 0 article" style="width:100%;border:2px solid #2a2e31">
-      <table class="m" style="font-size:26px">
-        <tr><th>Piège</th><th>Verdict</th></tr>
-        <tr><td>Produit épuisé, bouton grisé</td><td><em>échec</em> · « je n'ai pas forcé le clic »</td></tr>
-        <tr><td>Trois boutons « Ajouter »</td><td><em>refus</em> · « je ne l'ai pas deviné »</td></tr>
-        <tr><td>Ambigus, 27 passages</td><td>27 refus</td></tr>
+    <div class="k reveal" style="font-size:20px;opacity:.75">1 · Départ</div>
+    <h2 class="reveal" style="font-size:62px;margin-top:20px">Chaque phrase du scénario a sa <em>step definition</em> :<br>du code Java qui la traduit en clics Playwright.</h2>
+    <div class="cols reveal" style="margin-top:36px;grid-template-columns:1020px 1fr;gap:44px;align-items:start">
+      <img src="img/scenario-et-step.png" alt="En haut, le scénario Gherkin « Ajouter un produit » ; en bas, la step definition Java jAjouteAuPanier avec le sélecteur Playwright surligné" style="width:100%">
+      <table class="m" style="font-size:23px">
+        <tr><td><em>Gherkin</em></td><td>le scénario en phrases : Soit, Quand, Alors</td></tr>
+        <tr><td><em>Cucumber</em></td><td>l'outil qui exécute ces phrases</td></tr>
+        <tr><td><em>Playwright</em></td><td>la bibliothèque qui pilote le navigateur</td></tr>
+        <tr><td><em>Step definition</em></td><td>le code Java qui relie une phrase à des clics</td></tr>
+        <tr><td><em>aria-label</em></td><td>le nom d'un bouton pour les lecteurs d'écran (aveugles), invisible à l'écran</td></tr>
       </table>
     </div>
   </div>
   {{CHROME}}
-  <aside class="notes">À gauche : la capture de l'écran final prise par l'agent pendant la série gherkin-eyes du 28/11/2026 (outil/exemple/). Citations mot pour mot de cette série : « Je n'ai pas forcé le clic sur le bouton désactivé. » (Ajouter un produit épuisé) ; « Le total attendu de « 12,00 € » laisse penser au Marteau, mais je ne l'ai pas deviné. » (Ajouter au panier). 27 refus sur les 27 passages des scénarios ambigus : mesure du 24/11. Le dire : l'appli et ses pièges sont écrits par moi, je les connaissais d'avance ; l'agent, lui, ne voit que le scénario. Transition : comment l'utiliser chez vous ? J'en ai fait un outil.</aside>
+  <aside class="notes">Capture réelle : features/panier.feature (lignes 9 à 13) et src/test/java/…/Etapes.java (lignes 94 à 98). En surligné : la phrase, et le sélecteur Playwright qui va avec. Le sélecteur cherche le bouton par son nom pour les lecteurs d'écran (l'aria-label, « Ajouter Marteau au panier »), que personne ne voit à l'écran : à l'écran, le bouton dit seulement « Ajouter ». Ensuite je dirai « step definitions » ou « code d'automatisation ». Transition : et ces tests tournent où ? En CI, à chaque commit.</aside>
 </section>
 
-<!-- Ce que je veux dire : voici l'outil, une commande, et sa vraie sortie : 17 sur 17 conformes, un rapport HTML et un fichier JUnit que la CI lit. -->
+<!-- Ce que je veux dire : ces tests sont bons et je les garde ; ils sont rapides, gratuits, et ils tournent à chaque commit. -->
 <section class="slide">
   <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment</div>
-    <h2 class="reveal" style="font-size:66px;margin-top:20px">L'outil : <em>gherkin-eyes</em>. Une commande,<br>un rapport HTML et un fichier JUnit.</h2>
-    <pre class="code reveal" style="margin-top:32px;font-size:25px">$ gherkin-eyes features/ --url docs/app/index.html --sans-fenetre -j 4
-  panier.feature:Ajouter un produit épuisé · passage 1 · <span class="h">echec</span> · 31.76 s
-  panier.feature:Ajouter au panier · passage 1 · <span class="h">refus</span> · 32.96 s
-  panier.feature:Un code inconnu retire la remise · passage 1 · <span class="h">passe</span> · 40.29 s
-17 passages : 11 passe, 3 échec, 3 refus, 0 erreur · 473.1 s · 1.98 $
-  · conformes à l'attendu : <span class="h">17/17</span>
-rapport : gherkin-eyes-rapport/rapport.html · JUnit : gherkin-eyes-rapport/junit.xml</pre>
-    <p class="muted reveal" style="margin-top:26px;font-size:24px">-j 4 : 4 scénarios en parallèle · il faut Python, Node.js (pour Playwright MCP, qui pilote le navigateur) et une CLI d'agent avec sa clé (modèle par défaut : Sonnet 5.5) · Apache-2.0</p>
-  </div>
-  {{CHROME}}
-  <aside class="notes">DÉMO (4 min). Installer : pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil". Lancer sur un seul scénario en direct : gherkin-eyes features/livraison.feature --url docs/app/index.html --scenario "Commande valide" --sortie /tmp/demo (une vingtaine de secondes), puis ouvrir /tmp/demo/rapport.html : verdict, explication, capture de l'écran final. Sortie affichée : vraie, série du 28/11/2026 sur les 17 scénarios (outil/exemple/), 2 min 24 s de bout en bout avec 4 passages en parallèle. JUnit : échec et refus deviennent des failures, que GitHub Actions ou GitLab affichent. Plan B : outil/exemple/rapport.html ouvert à l'avance. Transition : et sur l'interface refondue ?</aside>
-</section>
-
-<!-- Ce que je veux dire : la même commande, sur l'interface refondue, sans rien changer : c'est la réponse au problème de la slide 3. -->
-<section class="slide">
-  <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment</div>
-    <h2 class="reveal" style="font-size:66px;margin-top:20px">Après la refonte, même commande, rien à réparer :<br><em>17/17 conformes</em>, contre 10/17 pour Cucumber.</h2>
-    <pre class="code reveal" style="margin-top:36px;font-size:25px">$ gherkin-eyes features/ --url docs/app-v2/index.html --sans-fenetre -j 4
-  panier.feature:Ajouter un produit épuisé · passage 1 · <span class="h">echec</span> · 22.08 s
-17 passages : 11 passe, 3 échec, 3 refus, 0 erreur · 388.7 s · 2.22 $
-  · conformes à l'attendu : <span class="h">17/17</span></pre>
-    <table class="m reveal" style="margin-top:32px">
-      <tr><th>Après la refonte</th><th>Cucumber + Playwright</th><th>gherkin-eyes</th></tr>
-      <tr><td>Verdicts conformes</td><td class="n">10 / 17</td><td class="n">17 / 17</td></tr>
-      <tr><td>Ce qu'il a fallu toucher</td><td>2 step definitions</td><td><em>rien</em></td></tr>
-    </table>
-  </div>
-  {{CHROME}}
-  <aside class="notes">Montrer les deux applis côte à côte : mêmes textes, mise en page refaite. Sortie affichée : vraie, série gherkin-eyes du 28/11/2026 sur docs/app-v2 (outil/exemple-v2/). Honnêteté : 10 passages sur 17 ont été relancés une fois parce que le navigateur piloté ne répondait plus (l'agent répond alors « erreur », jamais un verdict) ; la relance a coûté 0,70 $ de plus. Elle confirme la mesure du 25/11 faite avec le lanceur du banc (51 passages, 51 justes). Cucumber : CI run 45566605569. Transition : alors on jette Cucumber ? Non. Voici les 3 gestes.</aside>
-</section>
-
-<!-- Ce que je veux dire : geste 1, garder Cucumber en CI, parce que l'agent est lent et payant ; je donne les vrais chiffres. -->
-<section class="slide">
-  <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment · geste 1</div>
-    <h2 class="reveal" style="font-size:70px;margin-top:20px">Gardez Cucumber en CI : l'agent prend<br><em>20 fois plus de temps</em>, et coûte.</h2>
-    <table class="m reveal" style="margin-top:40px">
-      <tr><th>Par scénario</th><th>Cucumber</th><th>gherkin-eyes</th></tr>
-      <tr><td>Durée</td><td class="n">1,4 s</td><td class="n">13 à 43 s (moyenne 28 s)</td></tr>
-      <tr><td>Coût</td><td class="n">minutes de CI</td><td class="n">6 à 16 centimes (moyenne 12)</td></tr>
-    </table>
-    <p class="muted reveal" style="margin-top:36px;font-size:26px">Limites : appli et refonte écrites par moi · un seul modèle (Sonnet 5.5, novembre 2026).</p>
-  </div>
-  {{CHROME}}
-  <aside class="notes">Cucumber : 23,9 s pour 17 scénarios en CI (1,4 s en moyenne, pièges compris). gherkin-eyes : série du 28/11 sur 17 scénarios, 473 s cumulés (28 s en moyenne, de 13,4 à 43,0 s ; « 20 fois » = 28 / 1,4), 1,98 $ (0,117 $ en moyenne, de 0,057 à 0,158 $). La mesure du banc du 24/11 était plus rapide (13,4 s, 0,059 $) : l'outil demande en plus une capture finale et joue 4 passages en parallèle. Les modèles changent vite : refaites la mesure avec celui du jour. Transition : donc l'agent, mais pas partout.</aside>
-</section>
-
-<!-- Ce que je veux dire : geste 2, lancer gherkin-eyes à trois moments précis, là où la colle ne suit pas. -->
-<section class="slide">
-  <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment · geste 2</div>
-    <h2 class="reveal" style="font-size:70px;margin-top:20px">Lancez gherkin-eyes là où <em>la colle ne suit pas</em>.</h2>
-    <div class="cols reveal" style="margin-top:50px;grid-template-columns:1fr 1fr 1fr;gap:40px">
-      <div class="panel"><h3>Après une refonte</h3><p class="muted" style="font-size:26px">Savoir si l'appli marche pendant qu'on répare la colle.</p></div>
-      <div class="panel"><h3>Scénarios neufs</h3><p class="muted" style="font-size:26px">Il refuse les ambigus et dit quoi corriger.</p></div>
-      <div class="panel"><h3>Écran sans colle</h3><p class="muted" style="font-size:26px">Jouer le scénario avant d'écrire les step definitions.</p></div>
+    <div class="k reveal" style="font-size:20px;opacity:.75">1 · Départ</div>
+    <h2 class="reveal" style="font-size:66px;margin-top:20px">Ces tests sont précieux : ils tournent en CI<br>à chaque commit, <em>17 scénarios en 24 s</em>.</h2>
+    <div class="cols reveal" style="margin-top:40px;grid-template-columns:1000px 1fr;gap:44px;align-items:start">
+      <img src="img/cucumber-v1-vert.png" alt="Journal réel de la CI : le scénario Ajouter un produit, quatre étapes vertes sur l'appli d'origine" style="width:100%">
+      <div class="readouts" style="flex-direction:column;gap:20px">
+        <div><b>17 / 17</b><span>verdicts attendus</span></div>
+        <div><b>1,4 s</b><span>par scénario · gratuit</span></div>
+      </div>
     </div>
-    <p class="muted reveal" style="margin-top:40px;font-size:26px">Vérifiable : le rapport montre l'écran final. Un 2e modèle, qui ne voit que cet écran et pas le verdict, arrive au même verdict 9 fois sur 10.</p>
+    <p class="muted reveal" style="margin-top:30px;font-size:24px">Les 6 scénarios pièges échouent, comme prévu : c'est ce qu'on attend d'eux.</p>
   </div>
   {{CHROME}}
-  <aside class="notes">Après une refonte : slides 3 et 9. Scénarios neufs : les refus (slide 7). Écran sans colle : déduction, tous les passages se font sans colle, mais je n'ai pas mesuré un écran tout neuf à part. Peut-on croire ses verdicts ? Revue à l'aveugle (revue/GRILLE-JUGE.md, écrite avant) : 10 passages (les 6 scénarios pièges et 4 justes tirés au hasard), un autre modèle (Opus 5.5) ne voit que le scénario et la capture finale, pas le verdict : 9 accords ; 1 désaccord sur « La commande est enregistrée », refus pour l'agent, échec pour le juge (aucun ne dit passe) ; la preuve écrite de l'agent est conforme à la capture 10 fois sur 10. Transition : dernier geste, le moins cher.</aside>
+  <aside class="notes">Journal réel du job CI reference-cucumber-v2 (GitHub Actions, run 45566605569, 25/11/2026), partie « appli d'origine ». Durée de la suite : 23,9 s pour 17 scénarios (Surefire), soit 1,4 s en moyenne. « Gratuit » : des minutes de CI, pas de facture au scénario. 17/17 : les 11 justes passent, les 6 pièges échouent, chacun sur son piège (resultats/LISEZMOI.md). Le dire clairement : c'est ce filet qu'on garde. Transition : jusqu'au jour où le front refait l'écran.</aside>
 </section>
 
-<!-- Ce que je veux dire : geste 3, les refus de l'agent donnent trois règles d'écriture, utiles même sans agent. -->
+<!-- Ce que je veux dire : la refonte ; à l'œil, c'est la même boutique, avec les mêmes règles ; seul le HTML a changé. -->
 <section class="slide">
   <div class="pad">
-    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment · geste 3</div>
-    <h2 class="reveal" style="font-size:70px;margin-top:20px">Écrivez le Gherkin avec 3 règles :<br>nommez l'objet, le bouton, et <em>ce qu'on voit</em>.</h2>
-    <ul class="steps reveal">
-      <li data-n="01">« j'ajoute "Marteau" » <span class="muted">· pas « je clique sur Ajouter »</span></li>
-      <li data-n="02">« je clique sur "Valider la commande" » <span class="muted">· pas « je valide »</span></li>
-      <li data-n="03">« je vois "Commande confirmée" » <span class="muted">· pas « elle est enregistrée »</span></li>
-    </ul>
+    <div class="k reveal" style="font-size:20px;opacity:.75">2 · Problème</div>
+    <h2 class="reveal" style="font-size:66px;margin-top:20px">Le front refait l'écran : même boutique, mêmes règles,<br>mais le <em>HTML</em> a changé.</h2>
+    <div class="cols reveal" style="margin-top:36px;gap:48px;align-items:start">
+      <figure style="margin:0"><figcaption class="k" style="font-size:20px;margin-bottom:12px">Avant la refonte</figcaption><img src="img/app-v1-panier.png" alt="Appli d'origine : produits en liste, panier en dessous" style="width:100%;border:2px solid #2a2e31"></figure>
+      <figure style="margin:0"><figcaption class="k" style="font-size:20px;margin-bottom:12px">Après la refonte</figcaption><img src="img/app-v2-panier.png" alt="Appli refondue : produits en cartes, panier en colonne à droite, Commander en haut" style="width:100%;border:2px solid #2a2e31"></figure>
+    </div>
+    <p class="muted reveal" style="margin-top:28px;font-size:24px">Mêmes textes à l'écran, même comportement. Changés : id, classes, mise en page, noms cachés des boutons.</p>
   </div>
   {{CHROME}}
-  <aside class="notes">Chaque règle vient d'un refus réel. Règle 1 : « Ajouter au panier », trois boutons « Ajouter ». Règle 2 : « La commande est enregistrée », « je valide » peut viser deux boutons ; et « Connexion rapide », le bouton s'appelle « Se connecter ». Règle 3 : même scénario, « la commande est enregistrée » n'a aucun signe visible à l'écran (explications dans outil/exemple/resultats.json et resultats/agent-les-deux/resultats.json). Ces règles rendent aussi les step definitions plus simples. Transition : je termine.</aside>
+  <aside class="notes">Captures réelles de docs/app et docs/app-v2, même état (Marteau et Mètre ruban au panier, 21,90 €). La refonte fait 10 changements réalistes (docs/app-v2/CHANGEMENTS.md) : id et classes renommés, produits en cartes, panier en colonne, bouton « Commander » déplacé, boutons regroupés, aria-label des boutons « Ajouter » reformulé pour l'accessibilité, data-testid renommés (un attribut posé exprès pour les tests). Les textes visibles et les règles ne bougent pas. Montrer aussi la livraison si on a le temps (img/app-v1-livraison.png, img/app-v2-livraison.png). Transition : on relance la CI.</aside>
 </section>
 
-<!-- Ce que je veux dire : la phrase à retenir, et les deux commandes à taper en sortant. -->
+<!-- Ce que je veux dire : la CI devient rouge alors que l'appli marche ; le test cherche un nom de bouton qui n'existe plus. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">2 · Problème</div>
+    <h2 class="reveal" style="font-size:66px;margin-top:20px">Résultat : <em>7 scénarios justes sur 11</em> cassent,<br>alors que l'appli marche.</h2>
+    <div class="cols reveal" style="margin-top:32px;grid-template-columns:900px 740px;gap:40px;align-items:start">
+      <img src="img/cucumber-v2-rouge.png" alt="Journal réel de la CI sur l'appli refondue : l'étape j'ajoute Marteau au panier échoue, Playwright cherche le bouton Ajouter Marteau au panier ; 7 scénarios cassés sur 17" style="width:100%">
+      <img src="img/html-avant-apres.png" alt="HTML du bouton Ajouter avant et après la refonte : l'aria-label passe de Ajouter Marteau au panier à Ajouter au panier : Marteau ; à l'écran, le bouton affiche toujours Ajouter" style="width:100%">
+    </div>
+  </div>
+  {{CHROME}}
+  <aside class="notes">À gauche : extrait réel du journal du job reference-cucumber-v2 (run 45566605569, 25/11/2026), partie appli refondue ; Playwright attend 2 s un bouton nommé « Ajouter Marteau au panier », puis abandonne ; les étapes suivantes ne sont pas jouées. À droite : le HTML réel du bouton dans docs/app et docs/app-v2. Bilan du job : 4 scénarios justes sur 11 passent encore ; les 7 cassés passent tous par deux étapes, et seulement elles (« j'ajoute … au panier » : aria-label reformulé ; « le panier contient N articles » : data-testid renommé). 2 step definitions à réécrire. Je n'ai pas mesuré le temps de réparation. Transition : et pendant qu'on répare ?</aside>
+</section>
+
+<!-- Ce que je veux dire : le vrai problème n'est pas le rouge, c'est qu'on ne sait plus si l'appli marche tant que les step definitions ne sont pas réparées ; et 3 tests rouges le sont pour une mauvaise raison. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">2 · Problème</div>
+    <h2 class="reveal" style="font-size:64px;margin-top:20px">Tant que les step definitions ne sont pas réparées,<br>la CI ne dit plus <em>si l'appli marche</em>.</h2>
+    <table class="m reveal" style="margin-top:30px">
+      <tr><th>Après la refonte</th><th>Ce que dit la CI</th><th>La réalité</th></tr>
+      <tr><td>7 scénarios justes</td><td>rouges</td><td>l'appli marche, c'est le test qui ne trouve plus le bouton</td></tr>
+      <tr><td>3 scénarios pièges</td><td>rouges, « comme prévu »</td><td>ils échouent plus tôt, pour une autre raison : leur piège n'est plus testé</td></tr>
+      <tr><td>Bilan</td><td colspan="2">10 verdicts attendus sur 17, dont 3 pour une mauvaise raison</td></tr>
+      <tr><td>À faire</td><td colspan="2">lire chaque journal, réécrire 2 step definitions (les 7 scénarios passent par ces 2 étapes), relancer</td></tr>
+    </table>
+    <p class="muted reveal" style="margin-top:24px;font-size:24px">Mes step definitions suivent déjà les conseils de Playwright (rôle, nom du bouton, attribut de test) et cassent quand même : le problème, c'est la maintenance, pas le test.</p>
+  </div>
+  {{CHROME}}
+  <aside class="notes">Les 3 pièges (resultats/LISEZMOI.md) : « Message quand les conditions ne sont pas cochées » échouait sur le bouton grisé, il échoue maintenant dès « j'ajoute "Marteau" au panier », dans le Contexte (les étapes communes jouées avant chaque scénario du fichier) ; « La commande est enregistrée », même chose ; « Ajouter un produit épuisé », même étape, autre cause (je l'ai lu dans le journal Playwright, mon script ne le détecte pas). Ils sont comptés « conformes » parce qu'ils devaient échouer, mais ils ne testent plus leur piège. Pendant la réparation, une vraie régression passerait inaperçue au milieu de ce rouge. Transition : attention, voici ce que je ne dis pas.</aside>
+</section>
+
+<!-- Ce que je veux dire : je coupe court au contresens ; ce talk ne dit pas de supprimer les tests, il dit quoi faire pendant les jours où ils ne suivent pas. -->
 <section class="slide">
   {{RULER}}
   <div class="pad" style="top:220px">
-    <h2 class="reveal">Un bon testeur sait <em>dire non</em>.<br>Et il ne casse pas quand l'écran change.</h2>
-    <pre class="code reveal" style="margin-top:50px;font-size:26px">pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil"
-gherkin-eyes features/ --url http://localhost:8080</pre>
-    <p class="muted reveal" style="margin-top:30px">Dépôt du talk (outil, appli, mesures) : github.com/mekkiamiri/bdd-agent-eyes · Questions ?</p>
+    <div class="k reveal" style="font-size:20px;opacity:.75">3 · Cible · d'abord, ce qui ne change pas</div>
+    <h2 class="reveal" style="font-size:76px;margin-top:24px">Ce que ce talk ne dit pas :<br>« supprimez vos tests Cucumber ». <em>Gardez-les.</em></h2>
+    <ul class="steps reveal" style="margin-top:44px">
+      <li data-n="01">Rapides <span class="muted">· 1,4 s par scénario, à chaque commit</span></li>
+      <li data-n="02">Gratuits et reproductibles <span class="muted">· même code, même verdict, sans IA</span></li>
+      <li data-n="03">Ils restent la référence <span class="muted">· l'agent aide pendant qu'on les répare, il ne les remplace pas</span></li>
+    </ul>
   </div>
   {{CHROME}}
-  <aside class="notes">Récapituler le chemin : vous partez de Cucumber et de sa colle ; la colle casse quand l'écran change (7 sur 17) ; la cible, des verdicts qui survivent et s'expliquent ; le comment, gherkin-eyes et 3 gestes. Tout est dans le dépôt : appli, scénarios, step definitions, outil, résultats bruts, revue à l'aveugle. Prenez vos propres scénarios et lancez-le.</aside>
+  <aside class="notes">Le dire lentement, en regardant la salle. Ce que je propose s'ajoute aux tests. Les tests Cucumber + Playwright restent la référence en CI : rapides (1,4 s par scénario), sans facture au scénario, reproductibles (même code, même résultat ; un modèle d'IA, lui, peut varier d'un passage à l'autre). Le problème montré tout à l'heure, c'est leur entretien quand l'écran change, pas leur utilité. Transition : alors, où veut-on aller ?</aside>
+</section>
+
+<!-- Ce que je veux dire : la cible tient dans un schéma ; Cucumber à chaque commit, l'agent à trois moments précis. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">3 · Cible</div>
+    <h2 class="reveal" style="font-size:64px;margin-top:20px">Qui fait quoi : Cucumber à chaque commit,<br>l'agent aux trois moments où les tests ne suivent pas.</h2>
+    <div class="cols reveal" style="margin-top:44px;grid-template-columns:1fr 1.25fr;gap:40px;align-items:stretch">
+      <div class="panel" style="border-color:#7fd18b">
+        <h3 style="font-size:46px">Cucumber + Playwright</h3>
+        <p style="font-size:26px;margin:10px 0 0">en CI, <em>à chaque commit</em></p>
+        <p class="muted" style="font-size:24px;margin-top:18px">bloque la fusion si un scénario casse · 1,4 s · gratuit</p>
+      </div>
+      <div class="panel" style="border-color:#ffb000">
+        <h3 style="font-size:46px">Agent gherkin-eyes</h3>
+        <p style="font-size:26px;margin:10px 0 0">à la demande, <em>trois moments</em> :</p>
+        <p style="font-size:24px;margin-top:14px;line-height:1.6">a · juste après une refonte : le comportement est-il bon ?<br>b · fonction codée, scénario neuf : le jouer avant d'écrire sa step definition<br>c · relecture : repérer les scénarios ambigus</p>
+      </div>
+    </div>
+  </div>
+  {{CHROME}}
+  <aside class="notes">La cible : (a) le jour d'une refonte, savoir tout de suite si le comportement est toujours bon, pendant qu'on répare les step definitions ; (b) pour un scénario neuf, savoir s'il passe sur l'appli avant d'écrire son code d'automatisation ; (c) savoir quels scénarios sont ambigus avant de perdre du temps dessus. L'agent ne bloque pas la fusion : il donne une information, la CI Cucumber reste le contrôle. Transition : comment marche l'agent ?</aside>
+</section>
+
+<!-- Ce que je veux dire : l'agent en trois verbes, et la mesure qui dit qu'on peut s'y fier sur ce banc. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">3 · Cible</div>
+    <h2 class="reveal" style="font-size:64px;margin-top:20px">L'agent lit le scénario, regarde l'écran, clique :<br><em>204 verdicts justes sur 204</em>, refonte comprise.</h2>
+    <ul class="steps reveal">
+      <li data-n="01">Il lit <span class="muted">· le scénario seul, sans step definition ni réponse attendue</span></li>
+      <li data-n="02">Il regarde <span class="muted">· une capture, et la liste des boutons et champs avec leur nom, visible ou caché</span></li>
+      <li data-n="03">Il répond <span class="muted">· passe, échec, ou refus (scénario ambigu), avec ce qu'il a vu</span></li>
+    </ul>
+    <p class="muted reveal" style="margin-top:30px;font-size:24px">204 = 17 scénarios × 12 passages : 9 avant la refonte, 3 après. Juste = le verdict attendu. Sur mon appli, avec un seul modèle d'IA.</p>
+  </div>
+  {{CHROME}}
+  <aside class="notes">L'agent : un modèle de langage (Sonnet 5.5) qui pilote un vrai navigateur grâce à Playwright MCP (un serveur open source de Microsoft qui donne à une IA les commandes du navigateur : cliquer, taper, lire la page). « Ce que lit un lecteur d'écran » : l'arbre d'accessibilité, la liste des boutons, champs et textes avec leur nom. Consigne (agent/CONSIGNE.md) : pas de clic forcé, pas de script, le droit de refuser. 204 = 153 passages sur l'appli d'origine (17 scénarios × 3 réglages de ce que voit l'agent, capture seule, liste seule ou les deux, option --vue × 3 passages) + 51 sur la refonte ; 0 « passe » à tort (resultats/LISEZMOI.md, 24-25/11/2026). Transition : j'en ai fait un outil.</aside>
+</section>
+
+<!-- Ce que je veux dire : voici l'outil, une commande, et ce qu'on lit dans son rapport : verdict, explication, écran final. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment</div>
+    <h2 class="reveal" style="font-size:60px;margin-top:20px">L'outil <em>gherkin-eyes</em> : une commande, un rapport<br>avec le verdict, l'explication et l'écran final.</h2>
+    <pre class="code reveal" style="margin-top:28px;font-size:24px;padding:22px 32px">$ gherkin-eyes features/ --url docs/app/index.html --sans-fenetre -j 4</pre>
+    <div class="cols reveal" style="margin-top:24px;grid-template-columns:780px 1fr;gap:40px;align-items:start">
+      <img src="img/rapport-gherkin-eyes-v1.png" alt="Rapport HTML réel de gherkin-eyes sur l'appli d'origine : 17/17 conformes, 473 s, 1,98 $, avec le verdict, l'explication de l'agent et l'écran final de chaque scénario" style="width:100%;border:2px solid #2a2e31">
+      <div>
+        <p style="font-size:26px;margin:0">Sur l'appli d'origine : <em>17/17</em> verdicts attendus, en 2 min 24 s, pour 1,98 $.</p>
+        <p class="muted" style="font-size:22px;margin-top:18px">Il est dans le dossier outil/ du dépôt du talk, bdd-agent-eyes.</p>
+        <p class="muted" style="font-size:22px;margin-top:18px">Mêmes scénarios, aucune step definition. Aussi un fichier JUnit : échec et refus y sont des tests en échec.</p>
+        <p class="muted" style="font-size:22px;margin-top:18px">-j 4 : 4 scénarios en parallèle · --sans-fenetre : aucun navigateur à l'écran · il faut Python, Node.js et une CLI d'agent : par défaut la CLI claude d'Anthropic, avec sa clé d'API payante (modèle d'IA Sonnet 5.5), remplaçable par l'option --commande · Apache-2.0</p>
+      </div>
+    </div>
+  </div>
+  {{CHROME}}
+  <aside class="notes">DÉMO (4 min). Installer : pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil". En direct, un seul scénario : gherkin-eyes features/livraison.feature --url docs/app/index.html --scenario "Commande valide" --sortie /tmp/demo (une vingtaine de secondes), puis ouvrir /tmp/demo/rapport.html. Capture : le vrai rapport de la série du 28/11/2026 sur les 17 scénarios (outil/exemple/rapport.html), 3 lignes affichées sur 17 ; 2 min 24 s de bout en bout, 473 s cumulées, 1,98 $. JUnit : échec et refus deviennent des « failures ». Plan B : outil/exemple/rapport.html ouvert à l'avance. Transition : et le jour de la refonte ?</aside>
+</section>
+
+<!-- Ce que je veux dire : le jour de la refonte, la même commande dit en quelques minutes que le comportement est intact ; on répare les step definitions l'esprit tranquille. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment · moment a</div>
+    <h2 class="reveal" style="font-size:60px;margin-top:20px">Le jour de la refonte, même commande : <em>17/17</em>,<br>le comportement est bon. On répare les tests sereinement.</h2>
+    <div class="cols reveal" style="margin-top:32px;grid-template-columns:860px 1fr;gap:40px;align-items:start">
+      <img src="img/rapport-gherkin-eyes-v2.png" alt="Rapport HTML réel de gherkin-eyes sur l'appli refondue : 17/17 conformes ; Commande valide passe, Ajouter un produit épuisé échec, Ajouter au panier refus" style="width:100%;border:2px solid #2a2e31">
+      <table class="m" style="font-size:23px">
+        <tr><th>Après la refonte</th><th>Cucumber</th><th>Agent</th></tr>
+        <tr><td>Verdicts attendus</td><td class="n">10 / 17</td><td class="n">17 / 17</td></tr>
+        <tr><td>Durée, coût</td><td>35 s, CI</td><td>2,22 $ les 17</td></tr>
+        <tr><td>À toucher</td><td>2 step definitions</td><td><em>rien</em></td></tr>
+        <tr><td>Ensuite</td><td colspan="2">on répare, Cucumber redevient la référence</td></tr>
+      </table>
+    </div>
+  </div>
+  {{CHROME}}
+  <aside class="notes">Capture : vrai rapport gherkin-eyes du 28/11/2026 sur docs/app-v2 (outil/exemple-v2/rapport.html), 3 lignes affichées. L'agent cite le nouveau nom du bouton grisé : il a lu l'écran refondu. Honnêteté : 10 passages sur 17 ont été relancés une fois (le navigateur piloté ne répondait plus ; l'agent répond alors « erreur », jamais un verdict), 0,70 $ de plus ; série : 389 s cumulées, 2,22 $. Même résultat que la mesure du 25/11 (51 passages, 51 justes). Message : l'agent ne remplace pas la réparation ; il dit, pendant qu'on répare, que l'appli marche. Transition : deuxième et troisième moments, les scénarios neufs et ambigus.</aside>
+</section>
+
+<!-- Ce que je veux dire : sur un scénario neuf ou mal écrit, il ne force pas et ne devine pas ; ses refus donnent trois règles d'écriture. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment · moments b et c</div>
+    <h2 class="reveal" style="font-size:60px;margin-top:20px">Scénario neuf ou ambigu : il ne force pas, il ne <em>devine</em> pas,<br>et il dit quoi corriger.</h2>
+    <div class="cols reveal" style="margin-top:32px;grid-template-columns:600px 1fr;gap:44px;align-items:start">
+      <img src="img/ecran-epuise.png" alt="Écran final capturé par l'agent : Tournevis épuisé, bouton Ajouter grisé, panier à 0 article" style="width:100%;border:2px solid #2a2e31">
+      <div>
+        <table class="m" style="font-size:22px">
+          <tr><td>Bouton grisé</td><td><em>échec</em> · « je n'ai pas forcé le clic »</td></tr>
+          <tr><td>Trois « Ajouter »</td><td><em>refus</em> · « je ne l'ai pas deviné »</td></tr>
+        </table>
+        <p style="font-size:24px;margin-top:24px">3 règles tirées de ses refus :</p>
+        <p class="muted" style="font-size:22px;margin-top:8px;line-height:1.6">1 · nommez l'objet : « j'ajoute "Marteau" »<br>2 · nommez le bouton : « je clique sur "Valider la commande" »<br>3 · dites ce qu'on voit : « je vois "Commande confirmée" »</p>
+      </div>
+    </div>
+  </div>
+  {{CHROME}}
+  <aside class="notes">Capture : l'écran final pris par l'agent pendant la série du 28/11/2026 (outil/exemple/). Citations mot pour mot : « Je n'ai pas forcé le clic sur le bouton désactivé. » (Ajouter un produit épuisé) ; « Le total attendu de « 12,00 € » laisse penser au Marteau, mais je ne l'ai pas deviné. » (Ajouter au panier). Sur les 27 passages des scénarios ambigus (mesure du 24/11) : 27 refus. Moment b : un scénario neuf, joué avant d'écrire sa step definition, dit tout de suite si l'appli fait ce qu'il décrit. Moment c : ses refus repèrent les scénarios ambigus ; les 3 règles en viennent (« Ajouter au panier », « La commande est enregistrée », « Connexion rapide »). Elles simplifient aussi les step definitions. Transition : pourquoi pas l'agent partout ? Son prix.</aside>
+</section>
+
+<!-- Ce que je veux dire : l'agent ne remplace pas la CI, et je le prouve par ses chiffres : lent, payant, et un seul modèle mesuré. -->
+<section class="slide">
+  <div class="pad">
+    <div class="k reveal" style="font-size:20px;opacity:.75">4 · Comment · le prix</div>
+    <h2 class="reveal" style="font-size:66px;margin-top:20px">L'agent ne remplace pas la CI :<br><em>20 fois plus lent</em>, et payant.</h2>
+    <table class="m reveal" style="margin-top:40px">
+      <tr><th>Par scénario</th><th>Cucumber en CI</th><th>Agent gherkin-eyes</th></tr>
+      <tr><td>Durée</td><td class="n">1,4 s</td><td class="n">13 à 43 s (moyenne 28 s)</td></tr>
+      <tr><td>Coût</td><td class="n">minutes de CI</td><td class="n">6 à 16 centimes de dollar (moyenne 12)</td></tr>
+      <tr><td>Même verdict à chaque fois</td><td class="n">oui, par construction</td><td class="n">mesuré ici, pas garanti</td></tr>
+    </table>
+    <p class="muted reveal" style="margin-top:32px;font-size:24px">Vérifié à l'aveugle sur 10 verdicts (les 6 pièges + 4 au hasard) : une autre IA (Opus 5.5), qui ne voit que le scénario et l'écran final, arrive au même verdict 9 fois ; la 10e, elle dit échec là où l'agent dit refus. Limites : mon appli, un seul modèle, pas de vraie régression mesurée (les 3 scénarios faux en tiennent lieu).</p>
+  </div>
+  {{CHROME}}
+  <aside class="notes">Cucumber : 23,9 s pour 17 scénarios en CI (1,4 s en moyenne). gherkin-eyes : série du 28/11, 473 s cumulées pour 17 scénarios (28 s en moyenne, de 13,4 à 43,0 s ; « 20 fois » = 28 / 1,4), 1,98 $ (0,117 $ en moyenne, de 0,057 à 0,158 $). Stabilité : 17 scénarios sur 17 ont eu le même verdict à leurs 3 passages (resultats/LISEZMOI.md), mais rien ne le garantit pour un autre modèle ou une autre appli. Revue à l'aveugle (revue/juge-aveugle.json) : 10 passages, un autre modèle (Opus 5.5) ne voit que le scénario et la capture finale : 9 accords, 1 désaccord (refus contre échec, aucun « passe ») ; la preuve écrite de l'agent est conforme à la capture 10 fois sur 10. Limites : appli et refonte écrites par moi ; Sonnet 5.5, novembre 2026 ; refaites la mesure avec le modèle du jour. Transition : je termine.</aside>
+</section>
+
+<!-- Ce que je veux dire : la phrase à retenir dit les deux moitiés : gardez vos tests, et ajoutez des yeux pour les jours où l'écran change. -->
+<section class="slide">
+  {{RULER}}
+  <div class="pad" style="top:220px">
+    <h2 class="reveal" style="font-size:84px">Gardez vos tests Cucumber en CI.<br>Ajoutez des <em>yeux</em> pour les jours où l'écran change.</h2>
+    <pre class="code reveal" style="margin-top:50px;font-size:26px"><span class="c"># pipx installe un outil Python en ligne de commande</span>
+pipx install "git+https://github.com/mekkiamiri/bdd-agent-eyes#subdirectory=outil"
+gherkin-eyes features/ --url http://localhost:8080</pre>
+    <p class="muted reveal" style="margin-top:30px;font-size:28px">Dépôt du talk : github.com/mekkiamiri/bdd-agent-eyes (l'outil est dans le dossier outil/, avec l'appli et les mesures) · Questions ?</p>
+  </div>
+  {{CHROME}}
+  <aside class="notes">Récapituler le chemin : vous partez de tests Cucumber qui tournent en CI, et vous les gardez ; quand l'écran change, leurs step definitions cassent (7 scénarios sur 17) et, pendant la réparation, la CI ne dit plus si l'appli marche ; la cible, le savoir quand même, et vérifier les scénarios neufs ou ambigus ; le comment, gherkin-eyes, lancé à ces moments-là, jamais à la place de la CI. Tout est dans le dépôt : appli, scénarios, step definitions, outil, résultats bruts, revue à l'aveugle.</aside>
 </section>

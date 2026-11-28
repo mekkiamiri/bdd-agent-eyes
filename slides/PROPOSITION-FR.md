@@ -7,17 +7,17 @@
 
 ## Titre
 
-L'écran change : mes step definitions cassent, pas l'agent
+L'écran change : mes tests Cucumber cassent, un agent vérifie en attendant
 
 ## Abstract
 
-Vous écrivez du Gherkin, et Cucumber le joue grâce à des step definitions, le code de colle qui cherche chaque bouton. Le jour où le front refait l'écran sans changer le comportement, c'est cette colle qui casse : sur mon appli de démo, une refonte casse 7 scénarios sur 17, et 3 autres restent « conformes » sans plus rien tester.
+Vous écrivez des scénarios Gherkin ; Cucumber les joue grâce aux step definitions, le code Java qui traduit chaque phrase en clics Playwright. Ces tests sont précieux : rapides, gratuits, en CI à chaque commit. Gardez-les. Mais le jour où le front refait l'écran sans changer le comportement, ils cassent : sur mon appli de démo, 7 scénarios justes sur 11 deviennent rouges, et 3 autres échouent pour une autre raison. Tant que les step definitions ne sont pas réparées, la CI ne dit plus si l'appli marche.
 
-La cible : des scénarios qui survivent aux refontes, avec un verdict expliqué, sans réécrire la colle. En direct, gherkin-eyes, un outil open source que j'ai écrit sur Playwright MCP, fait lire chaque scénario à un agent qui regarde l'écran, clique, et répond passe, échec ou refus (scénario ambigu), avec la capture de l'écran. Mesuré avec le même agent : 204 verdicts justes sur 204 passages, la refonte comprise ; mais 28 s et 12 centimes par scénario.
+En direct, gherkin-eyes, un outil open source que j'ai écrit sur Playwright MCP : un agent (une IA qui pilote un vrai navigateur) lit chaque scénario, regarde l'écran, clique, et répond passe, échec ou refus (scénario ambigu), capture à l'appui. Il ne remplace pas la CI (28 s et 12 centimes par scénario) ; il sert après une refonte, sur un scénario neuf, ou pour repérer l'ambigu. Mesuré : 204 verdicts justes sur 204, refonte comprise.
 
-Vous repartirez avec : gherkin-eyes (une commande, un rapport HTML et un JUnit pour la CI) ; trois gestes : garder Cucumber en CI, lancer l'agent après une refonte ou sur des scénarios neufs, écrire le Gherkin avec trois règles.
+Vous repartirez avec gherkin-eyes, un schéma « qui fait quoi » entre Cucumber et l'agent, et trois règles d'écriture.
 
-(1 018 caractères)
+(1 064 caractères)
 
 ## Notes au comité
 
@@ -46,23 +46,26 @@ Ce qui tourne déjà :
   (outil/exemple/) et vidéo.
 
 Plan minuté (30 min), en 4 étapes :
-- 0-3    départ : Gherkin + Cucumber + step definitions (la colle)
-- 3-8    problème : la refonte casse 7 scénarios sur 17 ; 3 faux verts
-- 8-15   cible : verdicts qui survivent et s'expliquent ; l'agent, les pièges, les refus
-- 15-28  comment : démo de gherkin-eyes (avant et après la refonte), puis 3 gestes
-         (Cucumber en CI et le prix ; quand lancer l'agent ; 3 règles d'écriture)
+- 0-6    départ : l'appli, Gherkin, Cucumber, Playwright, step definitions ; ces tests
+         tournent en CI à chaque commit et on les garde
+- 6-12   problème : la refonte casse 7 scénarios justes sur 11, 3 pièges échouent ailleurs ;
+         pendant la réparation, la CI ne dit plus si l'appli marche
+- 12-16  cible : « ce talk ne dit pas : supprimez vos tests » ; qui fait quoi
+         (Cucumber à chaque commit, l'agent à trois moments) ; l'agent, 204/204
+- 16-28  comment : démo de gherkin-eyes (avant et après la refonte), scénarios neufs
+         et ambigus, 3 règles d'écriture, le prix (pourquoi il ne remplace pas la CI)
 - 28-30  phrase de fin + questions
 
 Limites dites sur scène : l'appli et la refonte sont les miennes (pièges connus d'avance) ;
 un seul modèle ; WebKit pour l'agent, Chromium pour Cucumber ; mes step definitions visent
 déjà rôles et libellés, des sélecteurs CSS casseraient sans doute plus (non mesuré).
 
-Pas un pitch produit : la conclusion est « gardez Cucumber en CI », l'agent ne sert
-que là où la colle ne suit pas.
+Pas un pitch produit, et pas un « jetez vos tests » : la conclusion est « gardez Cucumber
+en CI » ; l'agent ne sert qu'aux moments où les step definitions ne suivent pas.
 
 Expérience de scène : <à compléter par Mekki : meetups, JUG, interne, lien vidéo>
 Accord employeur : <à compléter par Mekki>
-Adaptable : Quickie 20 min (9 des 13 slides, voir slides/PLAN.md ; la démo de l'outil reste).
+Adaptable : Quickie 20 min (10 des 15 slides, voir slides/PLAN.md ; la démo de l'outil reste).
 ```
 
 ## Bio
